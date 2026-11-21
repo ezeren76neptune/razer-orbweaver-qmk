@@ -10,10 +10,11 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 
 | | |
 |---|---|
-| 20 main keys, backlight, USB | working |
+| All 26 keys (20 main keys and the thumb module), USB | working |
+| Backlight (8 levels, with a breathing effect) | working |
+| Keymap LEDs: show the active layer in binary (farthest = 1, middle = 2, closest = 4) | working |
 | Updates over USB (FN + key 05, or hold key 01 while plugging in) | working |
 | Keymap editor (Windows, Linux) and Windows tray app | working |
-| Thumb module, keymap LEDs | not tested yet |
 
 ## What QMK gets you over the stock firmware
 
