@@ -1,0 +1,54 @@
+# QMK on the original Razer Orbweaver
+
+The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.fm) on its **own controller board**: no hardware swap. Firmware updates go over USB through Razer's own bootloader, and a small keymap editor builds and flashes with one click on Windows or Linux.
+
+**Code:** [ezeren76neptune/qmk_firmware, branch `razer-orbweaver`](https://github.com/ezeren76neptune/qmk_firmware/tree/razer-orbweaver/keyboards/razer/orbweaver). Its [readme](https://github.com/ezeren76neptune/qmk_firmware/blob/razer-orbweaver/keyboards/razer/orbweaver/readme.md) has the full technical reference.
+
+![The Orbweaver's controller board](images/controller-board.jpg)
+
+## Status
+
+| | |
+|---|---|
+| 20 main keys, backlight, USB | working |
+| Updates over USB (FN + key 05, or hold key 01 while plugging in) | working |
+| Keymap editor (Windows, Linux) and Windows tray app | working |
+| Thumb module, keymap LEDs | not tested yet |
+
+## What QMK gets you over the stock firmware
+
+- Works the same on any computer with no Razer software, including Linux. Only the discontinued Synapse 2 supported this keypad.
+- Hold/tap keys (tap for a key, hold for a layer or modifier), up to 8 layers, shortcut keys like Ctrl+C.
+- Open firmware you can fix and change.
+
+Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 KB, and runtime settings like backlight level reset at power-off (the chip has no EEPROM).
+
+## How it was done
+
+![Teardown](images/teardown.jpg)
+
+1. **No firmware to download.** Razer never published firmware for this model, so the chip's flash was the only copy.
+2. **Backup over the UART ISP pads.** The controller is an NXP LPC11U13 (24 KB flash, 4 KB RAM). Its boot ROM only programs over serial, through the labelled `RST` / `ISP` / `RXD` / `TXD` pads and the `ISP1` jumper. A 3.3 V USB-serial adapter read the full flash; it had no read protection.
+
+   ![ISP pads and MCU](images/isp-pads-closeup.jpg)
+
+3. **Pin map from Razer's firmware.** The key matrix, backlight and LED pins were read out of the backup's code (key table at 0x3BFA), cross-checked against OpenRazer's LED IDs.
+4. **Porting QMK to the LPC11U13.** Two startup bugs had to be fixed: the pin setup ran before its clock was on, and ChibiOS's LPC timer driver only supports a periodic tick.
+5. **Reusing Razer's USB bootloader.** Its update protocol (vendor control requests: erase, write 64 bytes, compare, status, finish) was read out of its code. QMK is linked at 0x1000 behind it and asks for it with Razer's own "update in progress" marker. A 3-byte patch makes key 01, held at plug-in, enter the bootloader.
+6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) builds with the QMK CLI or Docker and flashes over USB; a Windows tray app launches it.
+
+## Using it
+
+Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmware/tree/razer-orbweaver):
+
+1. **One-time setup over the serial pads:** back up your own stock flash (`util/lpc_isp_backup.py`), build the combined image from your backup (`util/razer_orbweaver_image.py`), and write it (`util/lpc_isp_flash.py`).
+2. **After that, over USB:** `util/razer_orbweaver_usb_flash.py`, or the editor: `python3 util/razer_orbweaver_editor.py` (Windows: `py util\razer_orbweaver_editor.py`, or install the tray app with `util\windows\install.ps1`).
+
+Recovery: hold key 01 while plugging in to reach the bootloader. The serial pads and your stock backup restore everything.
+
+## Notes
+
+- Razer's firmware is **not** included. The setup uses the backup you make of your own keypad.
+- Flash endurance: NXP rates the LPC11U13 for at least 10,000 erase cycles; each update uses one.
+- Code is GPL-2.0-or-later, as part of QMK. Not affiliated with Razer; "Razer" and "Orbweaver" are Razer Inc. trademarks.
+- Thanks to QMK, ChibiOS / ChibiOS-Contrib, and OpenRazer.
