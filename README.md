@@ -2,6 +2,8 @@
 
 The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.fm) on its **own controller board**: no hardware swap. Firmware updates go over USB through Razer's own bootloader, and a small keymap editor builds and flashes with one click on Windows or Linux.
 
+![The keymap editor on Linux](images/linux-app.png)
+
 **Code:** [ezeren76neptune/qmk_firmware, branch `razer-orbweaver`](https://github.com/ezeren76neptune/qmk_firmware/tree/razer-orbweaver/keyboards/razer/orbweaver). Its [readme](https://github.com/ezeren76neptune/qmk_firmware/blob/razer-orbweaver/keyboards/razer/orbweaver/readme.md) has the full technical reference.
 
 ![The Orbweaver's controller board](images/controller-board.jpg)
@@ -14,7 +16,8 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | Backlight (8 levels, with a breathing effect) | working |
 | Keymap LEDs: show the active layer in binary (farthest = 1, middle = 2, closest = 4) | working |
 | Updates over USB (FN + key 05, or hold key 01 while plugging in) | working |
-| Keymap editor (Windows, Linux) and Windows tray app | working |
+| Keymap editor as an app: its own window on Linux, tray app on Windows | working |
+| Reading the keymap back off the keypad | working (tested on Linux) |
 
 ## What QMK gets you over the stock firmware
 
@@ -36,14 +39,27 @@ Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 
 3. **Pin map from Razer's firmware.** The key matrix, backlight and LED pins were read out of the backup's code (key table at 0x3BFA), cross-checked against OpenRazer's LED IDs.
 4. **Porting QMK to the LPC11U13.** Two startup bugs had to be fixed: the pin setup ran before its clock was on, and ChibiOS's LPC timer driver only supports a periodic tick.
 5. **Reusing Razer's USB bootloader.** Its update protocol (vendor control requests: erase, write 64 bytes, compare, status, finish) was read out of its code. QMK is linked at 0x1000 behind it and asks for it with Razer's own "update in progress" marker. A 3-byte patch makes key 01, held at plug-in, enter the bootloader.
-6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) builds with the QMK CLI or Docker and flashes over USB; a Windows tray app launches it.
+6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) builds with the QMK CLI or Docker and flashes over USB; a Windows tray app launches it, and on Linux it has a window of its own.
+7. **Reading the keymap back.** The bootloader has no read command, but it compares data with flash. Asking "is this byte X?" a few thousand times gets the whole keymap back in about 10 seconds, without erasing or changing the firmware.
 
 ## Using it
 
 Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmware/tree/razer-orbweaver):
 
 1. **One-time setup over the serial pads:** back up your own stock flash (`util/lpc_isp_backup.py`), build the combined image from your backup (`util/razer_orbweaver_image.py`), and write it (`util/lpc_isp_flash.py`).
-2. **After that, over USB:** `util/razer_orbweaver_usb_flash.py`, or the editor: `python3 util/razer_orbweaver_editor.py` (Windows: `py util\razer_orbweaver_editor.py`, or install the tray app with `util\windows\install.ps1`).
+2. **After that, over USB**, with the keymap editor. It needs Docker or the QMK CLI to build.
+
+   **Linux:** installs "Orbweaver Keymap" in your application menu. It asks for `sudo` once, for the rule that lets you flash without root.
+
+   ```bash
+   sudo dnf install python3-pyside6 python3-pyusb   # elsewhere: PySide6 with QtWebEngine, and pyusb
+   git clone --depth 1 -b razer-orbweaver https://github.com/ezeren76neptune/qmk_firmware
+   qmk_firmware/util/linux/install.sh
+   ```
+
+   **Windows:** run `util\windows\install.ps1` for the tray app, or `py util\razer_orbweaver_editor.py`.
+
+   **Command line:** `util/razer_orbweaver_usb_flash.py` flashes a build, `util/razer_orbweaver_read_keymap.py` prints the keymap that is on the keypad.
 
 Recovery: hold key 01 while plugging in to reach the bootloader. The serial pads and your stock backup restore everything.
 
