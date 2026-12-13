@@ -18,6 +18,7 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | Updates over USB (FN + key 05, or hold key 01 while plugging in) | working |
 | Keymap editor as an app: its own window on Linux, tray app on Windows | working |
 | Reading the keymap back off the keypad | working (tested on Linux) |
+| Live view in the editor: held keys light up and it follows the layer | working (Linux only) |
 
 ## What QMK gets you over the stock firmware
 
