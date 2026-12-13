@@ -17,7 +17,7 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | Keymap LEDs: show the active layer in binary (farthest = 1, middle = 2, closest = 4) | working |
 | Updates over USB: one click on Linux; elsewhere FN + key 05, or hold key 01 while plugging in | working |
 | Keymap editor as an app: its own window on Linux, tray app on Windows | working |
-| Reading the keymap back off the keypad | working (tested on Linux) |
+| Changing the keymap without a build or flash, and reading it back | working (Linux) |
 | Live view in the editor: held keys light up and it follows the layer | working (Linux only) |
 | Application maps: keys change with the application in front, with sequences, typed text and commands | working (Linux with KDE Plasma) |
 
@@ -27,7 +27,7 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 - Hold/tap keys (tap for a key, hold for a layer or modifier), up to 7 layers (what the three LEDs can show), shortcut keys like Ctrl+C.
 - Open firmware you can fix and change.
 
-Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 KB, and runtime settings like backlight level reset at power-off (the chip has no EEPROM).
+Trade-offs: QMK must fit in 16 KB, and on Windows a changed keymap still needs a build and flash (about half a minute). On Linux it takes a moment.
 
 ## How it was done
 
@@ -43,7 +43,8 @@ Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 
 5. **Reusing Razer's USB bootloader.** Its update protocol (vendor control requests: erase, write 64 bytes, compare, status, finish) was read out of its code. QMK is linked at 0x1000 behind it and asks for it with Razer's own "update in progress" marker. A 3-byte patch makes key 01, held at plug-in, enter the bootloader.
 6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) builds with the QMK CLI or Docker and flashes over USB; a Windows tray app launches it, and on Linux it has a window of its own.
 7. **Reading the keymap back.** The bootloader has no read command, but it compares data with flash. Asking "is this byte X?" a few thousand times gets the whole keymap back in about 10 seconds, without erasing or changing the firmware.
-8. **Application maps.** A service on the computer tells the keypad which keys to leave to it, over the control endpoint the keypad already has, and types their actions on a virtual keyboard. Without the service the keypad goes back to its own keymap by itself.
+8. **Saving a keymap in place.** Newer firmware reads and changes the keymap itself. The chip has no EEPROM and can only erase 4 KB at a time, so saved keymaps go into seven slots in the last, otherwise unused 4 KB, together with settings such as the backlight level. The newest slot with a correct checksum counts, and flashing a new firmware starts over with the keymap in it.
+9. **Application maps.** A service on the computer tells the keypad which keys to leave to it, over the control endpoint the keypad already has, and types their actions on a virtual keyboard. Without the service the keypad goes back to its own keymap by itself.
 
 ## Using it
 
@@ -62,7 +63,7 @@ Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmwa
 
    **Windows:** run `util\windows\install.ps1` for the tray app, or `py util\razer_orbweaver_editor.py`.
 
-   **Command line:** `util/razer_orbweaver_usb_flash.py` flashes a build, `util/razer_orbweaver_read_keymap.py` prints the keymap that is on the keypad.
+   **Command line:** `util/razer_orbweaver_usb_flash.py` flashes a build, `util/razer_orbweaver_keymap.py` prints the keymap that is on the keypad, or with `--send` changes it.
 
 Recovery: hold key 01 while plugging in to reach the bootloader. The serial pads and your stock backup restore everything.
 
