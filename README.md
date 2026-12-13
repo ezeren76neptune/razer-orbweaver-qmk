@@ -15,7 +15,7 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | All 26 keys (20 main keys and the thumb module), USB | working |
 | Backlight (8 levels, with a breathing effect) | working |
 | Keymap LEDs: show the active layer in binary (farthest = 1, middle = 2, closest = 4) | working |
-| Updates over USB (FN + key 05, or hold key 01 while plugging in) | working |
+| Updates over USB: one click on Linux; elsewhere FN + key 05, or hold key 01 while plugging in | working |
 | Keymap editor as an app: its own window on Linux, tray app on Windows | working |
 | Reading the keymap back off the keypad | working (tested on Linux) |
 | Live view in the editor: held keys light up and it follows the layer | working (Linux only) |
@@ -24,7 +24,7 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 ## What QMK gets you over the stock firmware
 
 - Works the same on any computer with no Razer software, including Linux. Only the discontinued Synapse 2 supported this keypad.
-- Hold/tap keys (tap for a key, hold for a layer or modifier), up to 6 layers, shortcut keys like Ctrl+C.
+- Hold/tap keys (tap for a key, hold for a layer or modifier), up to 7 layers (what the three LEDs can show), shortcut keys like Ctrl+C.
 - Open firmware you can fix and change.
 
 Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 KB, and runtime settings like backlight level reset at power-off (the chip has no EEPROM).
