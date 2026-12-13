@@ -19,11 +19,12 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | Keymap editor as an app: its own window on Linux, tray app on Windows | working |
 | Reading the keymap back off the keypad | working (tested on Linux) |
 | Live view in the editor: held keys light up and it follows the layer | working (Linux only) |
+| Application maps: keys change with the application in front, with sequences, typed text and commands | working (Linux with KDE Plasma) |
 
 ## What QMK gets you over the stock firmware
 
 - Works the same on any computer with no Razer software, including Linux. Only the discontinued Synapse 2 supported this keypad.
-- Hold/tap keys (tap for a key, hold for a layer or modifier), up to 8 layers, shortcut keys like Ctrl+C.
+- Hold/tap keys (tap for a key, hold for a layer or modifier), up to 6 layers, shortcut keys like Ctrl+C.
 - Open firmware you can fix and change.
 
 Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 KB, and runtime settings like backlight level reset at power-off (the chip has no EEPROM).
@@ -42,6 +43,7 @@ Trade-offs: changes need a build and flash (about a minute), QMK must fit in 16 
 5. **Reusing Razer's USB bootloader.** Its update protocol (vendor control requests: erase, write 64 bytes, compare, status, finish) was read out of its code. QMK is linked at 0x1000 behind it and asks for it with Razer's own "update in progress" marker. A 3-byte patch makes key 01, held at plug-in, enter the bootloader.
 6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) builds with the QMK CLI or Docker and flashes over USB; a Windows tray app launches it, and on Linux it has a window of its own.
 7. **Reading the keymap back.** The bootloader has no read command, but it compares data with flash. Asking "is this byte X?" a few thousand times gets the whole keymap back in about 10 seconds, without erasing or changing the firmware.
+8. **Application maps.** A service on the computer tells the keypad which keys to leave to it, over the control endpoint the keypad already has, and types their actions on a virtual keyboard. Without the service the keypad goes back to its own keymap by itself.
 
 ## Using it
 
@@ -50,7 +52,7 @@ Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmwa
 1. **One-time setup over the serial pads:** back up your own stock flash (`util/lpc_isp_backup.py`), build the combined image from your backup (`util/razer_orbweaver_image.py`), and write it (`util/lpc_isp_flash.py`).
 2. **After that, over USB**, with the keymap editor. It needs Docker or the QMK CLI to build.
 
-   **Linux:** installs "Orbweaver Keymap" in your application menu. It asks for `sudo` once, for the rule that lets you flash without root.
+   **Linux:** installs "Orbweaver Keymap" in your application menu. It asks for `sudo` once, for the rules that let it talk to the keypad without root, and starts the service for application maps.
 
    ```bash
    sudo dnf install python3-pyside6 python3-pyusb   # elsewhere: PySide6 with QtWebEngine, and pyusb
