@@ -15,10 +15,10 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | All 26 keys (20 main keys and the thumb module), USB | working |
 | Backlight (8 levels, with a breathing effect) | working |
 | Keymap LEDs: show the active layer in binary (farthest = 1, middle = 2, closest = 4) | working |
-| Updates over USB: one click on Linux; elsewhere FN + key 05, or hold key 01 while plugging in | working |
-| Keymap editor as an app: its own window on Linux, tray app on Windows | working |
-| Changing the keymap without a build or flash, and reading it back | working (Linux) |
-| Live view in the editor: held keys light up and it follows the layer | working (Linux only) |
+| Updates over USB: one click (on Windows with a WinUSB driver for the bootloader); else FN + key 05, or hold key 01 while plugging in | working |
+| Keymap editor as a desktop app, the same on Linux and Windows, as a ready-to-run download | working |
+| Changing the keymap without a build or flash, and reading it back | working (Linux and Windows) |
+| Live view in the editor: held keys light up and it follows the layer | working (Linux and Windows) |
 | Application maps: keys change with the application in front, with sequences, typed text and commands | working (Linux with KDE Plasma) |
 
 ## What QMK gets you over the stock firmware
@@ -27,7 +27,7 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 - Hold/tap keys (tap for a key, hold for a layer or modifier), up to 7 layers (what the three LEDs can show), shortcut keys like Ctrl+C.
 - Open firmware you can fix and change.
 
-Trade-offs: QMK must fit in 16 KB, and on Windows a changed keymap still needs a build and flash (about half a minute). On Linux it takes a moment.
+Trade-offs: QMK must fit in 16 KB (56 bytes are left), and application maps need Linux with KDE Plasma.
 
 ## How it was done
 
@@ -41,7 +41,7 @@ Trade-offs: QMK must fit in 16 KB, and on Windows a changed keymap still needs a
 3. **Pin map from Razer's firmware.** The key matrix, backlight and LED pins were read out of the backup's code (key table at 0x3BFA), cross-checked against OpenRazer's LED IDs.
 4. **Porting QMK to the LPC11U13.** Two startup bugs had to be fixed: the pin setup ran before its clock was on, and ChibiOS's LPC timer driver only supports a periodic tick.
 5. **Reusing Razer's USB bootloader.** Its update protocol (vendor control requests: erase, write 64 bytes, compare, status, finish) was read out of its code. QMK is linked at 0x1000 behind it and asks for it with Razer's own "update in progress" marker. A 3-byte patch makes key 01, held at plug-in, enter the bootloader.
-6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) builds with the QMK CLI or Docker and flashes over USB; a Windows tray app launches it, and on Linux it has a window of its own.
+6. **Editor and app.** A local web keymap editor (standard QMK `keymap.json`) in a desktop app window, the same on Linux and Windows. Windows passes no vendor requests to a keyboard, so the firmware also takes them through a HID feature report in a collection of its own. The downloads carry a prebuilt firmware and write the keymap into it, which gives the same bytes as a build.
 7. **Reading the keymap back.** The bootloader has no read command, but it compares data with flash. Asking "is this byte X?" a few thousand times gets the whole keymap back in about 10 seconds, without erasing or changing the firmware.
 8. **Saving a keymap in place.** Newer firmware reads and changes the keymap itself. The chip has no EEPROM and can only erase 4 KB at a time, so saved keymaps go into seven slots in the last, otherwise unused 4 KB, together with settings such as the backlight level. The newest slot with a correct checksum counts, and flashing a new firmware starts over with the keymap in it.
 9. **Application maps.** A service on the computer tells the keypad which keys to leave to it, over the control endpoint the keypad already has, and types their actions on a virtual keyboard. Without the service the keypad goes back to its own keymap by itself.
@@ -51,17 +51,19 @@ Trade-offs: QMK must fit in 16 KB, and on Windows a changed keymap still needs a
 Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmware/tree/razer-orbweaver):
 
 1. **One-time setup over the serial pads:** back up your own stock flash (`util/lpc_isp_backup.py`), build the combined image from your backup (`util/razer_orbweaver_image.py`), and write it (`util/lpc_isp_flash.py`).
-2. **After that, over USB**, with the keymap editor. It needs Docker or the QMK CLI to build.
+2. **After that, over USB**, with the **Orbweaver Keymap** app. Download it from [Releases](https://github.com/ezeren76neptune/razer-orbweaver-qmk/releases/latest): the Linux and Windows downloads are the same app, with the firmware inside, and need nothing else installed.
 
-   **Linux:** installs "Orbweaver Keymap" in your application menu. It asks for `sudo` once, for the rules that let it talk to the keypad without root, and starts the service for application maps.
+   **Windows:** unzip `OrbweaverKeymap-windows-*.zip` and start `OrbweaverKeymap.exe`. Sending, reading and live view work as they are; flashing a new firmware needs a WinUSB driver for the bootloader (`1532:110D`), which Razer Synapse installs, or Zadig.
+
+   **Linux:** unpack `OrbweaverKeymap-linux-*.tar.gz` and run `./install.sh` in it once. It adds the app to your application menu, asks for `sudo` once for the rules that let it talk to the keypad without root, and starts the service for application maps.
+
+   **From the source** (for keycodes that need a build, with Docker or the QMK CLI):
 
    ```bash
    sudo dnf install python3-pyside6 python3-pyusb   # elsewhere: PySide6 with QtWebEngine, and pyusb
    git clone --depth 1 -b razer-orbweaver https://github.com/ezeren76neptune/qmk_firmware
    qmk_firmware/util/linux/install.sh
    ```
-
-   **Windows:** run `util\windows\install.ps1` for the tray app, or `py util\razer_orbweaver_editor.py`.
 
    **Command line:** `util/razer_orbweaver_usb_flash.py` flashes a build, `util/razer_orbweaver_keymap.py` prints the keymap that is on the keypad, or with `--send` changes it.
 
