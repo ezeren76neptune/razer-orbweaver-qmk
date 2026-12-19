@@ -15,8 +15,8 @@ The 2013 Razer Orbweaver (RZ07-0074, USB `1532:0113`) running [QMK](https://qmk.
 | All 26 keys (20 main keys and the thumb module), USB | working |
 | Backlight (8 levels, with a breathing effect) | working |
 | Keymap LEDs: show the active layer in binary (farthest = 1, middle = 2, closest = 4) | working |
-| Updates over USB: one click (on Windows with a WinUSB driver for the bootloader); else FN + key 05, or hold key 01 while plugging in | working |
-| No disassembly: back up Razer's firmware, install QMK and go back to stock, all over USB | working (tested 2026-12-18) |
+| Updates over USB: one click (on Windows with a WinUSB driver for the bootloader); else FN + key 05, or hold key 01 while plugging in | working (Linux and Windows) |
+| No disassembly: back up Razer's firmware, install QMK and go back to stock, all over USB | working (Linux and Windows, tested 2026-12-18) |
 | Keymap editor as a desktop app, the same on Linux and Windows, as a ready-to-run download | working |
 | Changing the keymap without a build or flash, and reading it back | working (Linux and Windows) |
 | Live view in the editor: held keys light up and it follows the layer | working (Linux and Windows) |
@@ -46,7 +46,7 @@ Trade-offs: QMK must fit in 16 KB (56 bytes are left), and application maps need
 7. **Reading the keymap back.** The bootloader has no read command, but it compares data with flash. Asking "is this byte X?" a few thousand times gets the whole keymap back in about 10 seconds, without erasing or changing the firmware.
 8. **Saving a keymap in place.** Newer firmware reads and changes the keymap itself. The chip has no EEPROM and can only erase 4 KB at a time, so saved keymaps go into seven slots in the last, otherwise unused 4 KB, together with settings such as the backlight level. The newest slot with a correct checksum counts, and flashing a new firmware starts over with the keymap in it.
 9. **Application maps.** A service on the computer tells the keypad which keys to leave to it, over the control endpoint the keypad already has, and types their actions on a virtual keyboard. Without the service the keypad goes back to its own keymap by itself.
-10. **No opening needed any more.** The same compare trick reads Razer's whole firmware through its bootloader, and Razer's firmware enters that bootloader on the command Synapse used for updates. So a stock keypad can be backed up, switched to QMK and put back to stock over USB alone, in about 5 minutes. Only the bootloader can't be read over USB, and USB flashing never touches it. The serial pads are now just a repair path.
+10. **No opening needed any more.** The bootloader's compare also adds up the bytes it looks at, and tells that sum on request. Comparing one byte at a time and watching the sum reads Razer's whole firmware, and every block is compared again afterwards. Razer's firmware enters that bootloader on the command Synapse used for updates. So a stock keypad can be backed up, switched to QMK and put back to stock over USB alone, in a few minutes. Only the bootloader can't be read over USB, and USB flashing never touches it. The serial pads are now just a repair path.
 
 ## Using it
 
@@ -54,7 +54,7 @@ Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmwa
 
 **Over USB, without opening the keypad**, with the **Orbweaver Keymap** app. Download it from [Releases](https://github.com/ezeren76neptune/razer-orbweaver-qmk/releases/latest): the Linux and Windows downloads are the same app, with the firmware inside, and need nothing else installed.
 
-   **Windows:** unzip `OrbweaverKeymap-windows-*.zip` and start `OrbweaverKeymap.exe`. Sending, reading and live view work as they are; flashing a new firmware needs a WinUSB driver for the bootloader (`1532:110D`), which Razer Synapse installs, or Zadig.
+   **Windows:** unzip `OrbweaverKeymap-windows-*.zip` and start `OrbweaverKeymap.exe`. Sending, reading and live view work as they are. Flashing a firmware (which includes putting QMK on for the first time) needs a WinUSB driver for the keypad's bootloader. If Razer Synapse 2 was ever installed, it is there already. Otherwise, once: plug the keypad in while holding thumb Space + Alt (Razer's own bootloader) or key 01 (if it was set up over the serial pads), use [Zadig](https://zadig.akeo.ie) to install WinUSB for "Razer Bootloader", then unplug the keypad and plug it back in. Without a driver the app says so and leaves the keypad as it is.
 
    **Linux:** unpack `OrbweaverKeymap-linux-*.tar.gz` and run `./install.sh` in it once. It adds the app to your application menu, asks for `sudo` once for the rules that let it talk to the keypad without root, and starts the service for application maps.
 
@@ -66,7 +66,7 @@ Everything is in the [code branch](https://github.com/ezeren76neptune/qmk_firmwa
    qmk_firmware/util/linux/install.sh
    ```
 
-   The first time it flashes a keypad that still has Razer's firmware, the app keeps a copy of that firmware (about 5 minutes) in its settings folder, then puts QMK on. **More → Put Razer's firmware back** returns the keypad to stock, with Razer's factory settings.
+   The first time it flashes a keypad that still has Razer's firmware, the app keeps a copy of that firmware (a minute or two) in its settings folder, then puts QMK on. Nothing is erased before that copy is complete, also if you cancel or it is interrupted and you try again. **More → Put Razer's firmware back** returns the keypad to stock, with Razer's factory settings.
 
    **Command line:** `util/razer_orbweaver_stock.py backup|install|restore` does the same without the app. `util/razer_orbweaver_usb_flash.py` flashes a build, `util/razer_orbweaver_keymap.py` prints the keymap that is on the keypad, or with `--send` changes it.
 
@@ -76,5 +76,6 @@ Recovery: hold key 01 (with Razer's own bootloader: thumb Space + Alt) while plu
 
 - Razer's firmware is **not** included. The setup uses the backup you make of your own keypad.
 - Flash endurance: NXP rates the LPC11U13 for at least 10,000 erase cycles; each update uses one.
-- Code is GPL-2.0-or-later, as part of QMK. Not affiliated with Razer; "Razer" and "Orbweaver" are Razer Inc. trademarks.
+- The code, the app and this write-up's text are GPL-2.0-or-later ([LICENSE](LICENSE)), like QMK. The downloads also contain ChibiOS, Qt and other libraries, so as a whole they are under GPL-3.0; `licenses/` in each has all the texts. The photos are not covered.
+- Not affiliated with Razer; "Razer" and "Orbweaver" are Razer Inc. trademarks.
 - Thanks to QMK, ChibiOS / ChibiOS-Contrib, and OpenRazer.
